@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikScript</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:#2f4bff;color:#111;font:18px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto}
+h1{color:#fff;font:900 clamp(48px,16vw,96px)/1 Impact,"Arial Black",sans-serif;margin:0 0 8px;text-shadow:5px 5px 0 #111}
+p.sub{color:#fff;margin:0 0 24px}
+.box{background:#fff;border:3px solid #111;box-shadow:8px 8px 0 #111;padding:16px;margin-bottom:24px}
+input,button{font:inherit;width:100%;padding:14px;border:3px solid #111;border-radius:0}
+button{margin-top:12px;background:#ffd400;font-weight:800;cursor:pointer}
+button:active{transform:translate(2px,2px)}
+:focus-visible{outline:4px solid #ff5fa2}
+h2{font-size:20px;margin:0 0 12px}
+#text{white-space:pre-wrap;max-height:50vh;overflow:auto}
+</style>
+<main>
+  <h1>TikScript</h1>
+  <p class="sub">Get the words from a YouTube or TikTok video.</p>
+  <form class="box" id="form">
+    <label for="url">Video link</label>
+    <input id="url" type="url" required placeholder="https://">
+    <button id="go">Get transcript</button>
+  </form>
+  <p class="box" id="msg" role="status" hidden></p>
+  <section class="box" id="result" hidden>
+    <h2 id="title"></h2>
+    <div id="text"></div>
+    <button id="copy" type="button">Copy transcript</button>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("go").disabled = true;
+  $("result").hidden = true;
+  $("msg").hidden = false;
+  $("msg").textContent = "Reading captions...";
+  try {
+    const res = await fetch("/transcript", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: $("url").value})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    $("title").textContent = data.title;
+    $("text").textContent = data.text;
+    $("copy").textContent = "Copy transcript";
+    $("result").hidden = false;
+    $("msg").hidden = true;
+  } catch (err) {
+    $("msg").textContent = err.message;
+  }
+  $("go").disabled = false;
+};
+$("copy").onclick = async () => {
+  await navigator.clipboard.writeText($("text").textContent);
+  $("copy").textContent = "Copied";
+};
+</script>
+</html>
